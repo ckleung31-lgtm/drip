@@ -1,310 +1,113 @@
 // ========================================
 // Green Door Coffee
 // app.js
-// Main Application
-// Hand Brew Philosophy
 // ========================================
 
-// ========================================
-// DOM
-// ========================================
-let processFilterSelect;
-let coffeeSelect;
-let flavorSelect;
-let resultDiv;
-let resultPlaceholder;
+(function () {
 
-// ========================================
-// Current Coffee
-// ========================================
-let currentCoffee = null;
+  const processFilter = document.getElementById("processFilter");
+  const doseInput     = document.getElementById("doseInput");
+  const flavorSelect  = document.getElementById("flavorSelect");
+  const resultEl      = document.getElementById("result");
+  const placeholderEl = document.getElementById("resultPlaceholder");
 
-// ========================================
-// INIT
-// ========================================
-document.addEventListener("DOMContentLoaded", () => {
+  const DOSE_MIN = 15;
+  const DOSE_MAX = 30;
+  const DOSE_DEFAULT = 15;
 
-  // ======================================
-  // GET ELEMENTS
-  // ======================================
-  processFilterSelect = document.getElementById("processFilter");
-  coffeeSelect = document.getElementById("coffeeSelect");
-  flavorSelect = document.getElementById("flavorSelect");
-  resultDiv = document.getElementById("result");
-  resultPlaceholder = document.getElementById("resultPlaceholder");
-
-  // ======================================
-  // CHECK
-  // ======================================
-  if (
-    !processFilterSelect ||
-    !coffeeSelect ||
-    !flavorSelect
-  ) {
-    console.error("Missing DOM elements");
-    return;
+  function getDose() {
+    let value = parseFloat(doseInput.value);
+    if (isNaN(value)) value = DOSE_DEFAULT;
+    value = Math.min(DOSE_MAX, Math.max(DOSE_MIN, value));
+    return Math.round(value);
   }
 
-  // ======================================
-  // INITIALISE COFFEE LIST
-  // ======================================
-  updateCoffeeList();
+  function calculateBrew(recipe, dose, flavor) {
 
-  // ======================================
-  // INITIAL RECIPE
-  // ======================================
-  const initialCoffee = getSelectedCoffee();
-
-  if (initialCoffee) {
-    currentCoffee = initialCoffee;
-    updateRecipe();
-  }
-
-  // ======================================
-  // PROCESS FILTER CHANGE
-  // ======================================
-  processFilterSelect.addEventListener(
-    "change",
-    () => {
-
-      updateCoffeeList();
-
-      const selectedCoffee =
-        getSelectedCoffee();
-
-      if (selectedCoffee) {
-        currentCoffee = selectedCoffee;
-        updateRecipe();
-      }
-
-      else {
-        clearResult();
-      }
-
+    if (!recipe.type) {
+      const totalWater = Math.round(dose * recipe.ratio);
+      const pours = recipe.pours.map(p => ({
+        label: p.label,
+        water: Math.round(dose * p.ratio)
+      }));
+      return { type: "standard", flavor, dose, ratio: recipe.ratio, totalWater, pours };
     }
-  );
 
-  // ======================================
-  // COFFEE CHANGE
-  // ======================================
-  coffeeSelect.addEventListener(
-    "change",
-    () => {
-
-      const selectedCoffee =
-        getSelectedCoffee();
-
-      if (selectedCoffee) {
-        currentCoffee = selectedCoffee;
-        updateRecipe();
-      }
-
-      else {
-        clearResult();
-      }
-
+    if (recipe.type === "bypass") {
+      const concentrate = Math.round(dose * recipe.concentrateRatio);
+      const bypassWater = Math.round(dose * recipe.bypassRatio);
+      const pours = recipe.pours.map(p => ({
+        label: p.label,
+        water: Math.round(dose * p.ratio)
+      }));
+      return {
+        type: "bypass", flavor, dose,
+        concentrateRatio: recipe.concentrateRatio,
+        bypassRatio: recipe.bypassRatio,
+        concentrate, bypassWater,
+        totalWater: concentrate + bypassWater,
+        pours
+      };
     }
-  );
 
-  // ======================================
-  // FLAVOR CHANGE
-  // ======================================
-  flavorSelect.addEventListener(
-    "change",
-    () => {
-
-      if (currentCoffee) {
-        updateRecipe();
-      }
-
+    if (recipe.type === "iced-drip") {
+      const brewWater = Math.round(dose * recipe.ratio);
+      const ice = Math.round(dose * recipe.iceRatio);
+      const pours = recipe.pours.map(p => ({
+        label: p.label,
+        water: Math.round(dose * p.ratio)
+      }));
+      return {
+        type: "iced-drip", flavor, dose,
+        ratio: recipe.ratio,
+        iceRatio: recipe.iceRatio,
+        brewWater, ice,
+        totalWater: brewWater + ice,
+        pours
+      };
     }
-  );
 
-});
-
-// ========================================
-// UPDATE COFFEE LIST
-// ========================================
-function updateCoffeeList() {
-
-  if (
-    !processFilterSelect ||
-    !coffeeSelect
-  ) return;
-
-  const processValue = processFilterSelect.value;
-
-  // ======================================
-  // FILTER
-  // ======================================
-  let filteredCoffees = coffees;
-
-  // all
-  if (processValue === "all") {
-    filteredCoffees = coffees;
-  }
-
-  // washed
-  else if (processValue === "washed") {
-
-    filteredCoffees =
-      coffees.filter(coffee =>
-        coffee.process
-          .toLowerCase()
-          .includes("washed")
-      );
-  }
-
-  // natural
-  else if (processValue === "natural") {
-
-    filteredCoffees =
-      coffees.filter(coffee =>
-        coffee.process
-          .toLowerCase()
-          .includes("natural")
-      );
-  }
-
-  // honey
-  else if (processValue === "honey") {
-
-    filteredCoffees =
-      coffees.filter(coffee =>
-        coffee.process
-          .toLowerCase()
-          .includes("honey")
-      );
-  }
-
-  // anaerobic
-  else if (processValue === "anaerobic") {
-
-    filteredCoffees =
-      coffees.filter(coffee =>
-        coffee.process
-          .toLowerCase()
-          .includes("anaerobic")
-      );
-  }
-
-  // ======================================
-  // CLEAR SELECT
-  // ======================================
-  coffeeSelect.innerHTML = "";
-
-  // ======================================
-  // BUILD OPTIONS
-  // ======================================
-  filteredCoffees.forEach(coffee => {
-    const option = document.createElement("option");
-    option.value = coffee.id;
-    option.textContent = coffee.shortName;
-    coffeeSelect.appendChild(option);
-  });
-
-}
-
-// ========================================
-// GET SELECTED COFFEE
-// ========================================
-function getSelectedCoffee() {
-
-  if (
-    !coffeeSelect ||
-    !coffeeSelect.value
-  ) {
     return null;
   }
 
-  return coffees.find(
-    coffee =>
-      coffee.id === coffeeSelect.value
-  );
+  function update() {
+    const process = processFilter.value;
+    const flavor  = flavorSelect.value;
+    const dose    = getDose();
 
-}
+    doseInput.value = dose;
 
-// ========================================
-// UPDATE RECIPE
-// ========================================
-function updateRecipe() {
+    const recipe = getBrewRecipe(process, flavor);
 
-  if (!currentCoffee) {
-    clearResult();
-    return;
+    if (!recipe) {
+      placeholderEl.style.display = "";
+      resultEl.innerHTML = "";
+      return;
+    }
+
+    const brew = calculateBrew(recipe, dose, flavor);
+    placeholderEl.style.display = "none";
+
+    if (typeof renderRecipe === "function") {
+      renderRecipe(resultEl, brew);
+    } else {
+      resultEl.textContent = dose + "g → " + brew.totalWater + "g";
+    }
   }
 
-  const intention = flavorSelect.value;
-  let recipeHTML = "";
+  processFilter.addEventListener("change", update);
+  flavorSelect.addEventListener("change", update);
 
-  // ======================================
-  // GENERATE
-  // ======================================
-  if (
-    typeof generateRecipeHTML ===
-    "function"
-  ) {
-    recipeHTML =
-      generateRecipeHTML(
-        currentCoffee,
-        intention
-      );
-  }
-  else {
-    console.error(
-      "generateRecipeHTML not found"
-    );
-    recipeHTML = `
-      <div class="analysis-highlight">
-        Recipe Renderer Not Loaded
-      </div>
-    `;
-  }
+  doseInput.addEventListener("input", function () {
+    const raw = parseFloat(doseInput.value);
+    if (isNaN(raw)) return;
+    if (raw < DOSE_MIN || raw > DOSE_MAX) return;
+    update();
+  });
 
-  // ======================================
-  // DISPLAY
-  // ======================================
-  resultDiv.innerHTML =
-    recipeHTML;
+  doseInput.addEventListener("blur", update);
 
-  resultPlaceholder.style.display =
-    "none";
+  doseInput.value = DOSE_DEFAULT;
+  update();
 
-  resultDiv.style.display =
-    "block";
-
-}
-
-// ========================================
-// CLEAR
-// ========================================
-function clearResult() {
-
-  resultDiv.innerHTML = "";
-
-  resultDiv.style.display =
-    "none";
-
-  resultPlaceholder.style.display =
-    "block";
-
-}
-
-// ========================================
-// GLOBAL
-// ========================================
-if (typeof window !== "undefined") {
-
-  window.updateCoffeeList =
-    updateCoffeeList;
-
-  window.getSelectedCoffee =
-    getSelectedCoffee;
-
-  window.updateRecipe =
-    updateRecipe;
-
-  window.clearResult =
-    clearResult;
-
-}
+})();
