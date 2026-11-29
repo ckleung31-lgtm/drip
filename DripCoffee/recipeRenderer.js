@@ -179,11 +179,6 @@ function renderRecipe(resultEl, brew) {
 
   resultEl.innerHTML = `
     <div class="result-section">
-      <div class="section-title">沖煮意向 · Brewing Intention</div>
-      <div class="analysis-highlight">${meta.title} · ${meta.en}</div>
-    </div>
-
-    <div class="result-section">
       <div class="section-title">沖煮參數 · Brewing Recipe</div>
       <div class="recipe-grid">
         <div class="recipe-item"><h3>粉量 · Dose</h3><p>${brew.dose}g</p></div>
