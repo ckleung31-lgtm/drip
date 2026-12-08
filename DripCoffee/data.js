@@ -1,69 +1,132 @@
 // ========================================
 // Green Door Coffee
-// data.js
-// 按「處理法 × 沖煮意向」定義粉水比同分段
+// app.js
 // ========================================
 
-const BREW_DATA = {
+(function () {
 
-  washed: {
-    clarity:  { ratio: 16, pours: [ { label: "Bloom 悶蒸", ratio: 2 }, { label: "Main 主注水", ratio: 10 }, { label: "Final 收尾", ratio: 4 } ] },
-    balanced: { ratio: 15, pours: [ { label: "Bloom 悶蒸", ratio: 2 }, { label: "Main 主注水", ratio: 9 },  { label: "Final 收尾", ratio: 4 } ] },
-    body:     { ratio: 14, pours: [ { label: "Bloom 悶蒸", ratio: 2 }, { label: "Main 主注水", ratio: 8 },  { label: "Final 收尾", ratio: 4 } ] },
-    funky:    { ratio: 15, pours: [ { label: "Bloom 悶蒸", ratio: 2 }, { label: "Main 主注水", ratio: 9 },  { label: "Final 收尾", ratio: 4 } ] }
-  },
+  const processFilter = document.getElementById("processFilter");
+  const doseInput     = document.getElementById("doseInput");
+  const flavorSelect  = document.getElementById("flavorSelect");
+  const resultEl      = document.getElementById("result");
+  const placeholderEl = document.getElementById("resultPlaceholder");
 
-  natural: {
-    clarity:  { ratio: 16, pours: [ { label: "Bloom 悶蒸", ratio: 2 }, { label: "Main 主注水", ratio: 10 }, { label: "Final 收尾", ratio: 4 } ] },
-    balanced: { ratio: 15, pours: [ { label: "Bloom 悶蒸", ratio: 2 }, { label: "Main 主注水", ratio: 9 },  { label: "Final 收尾", ratio: 4 } ] },
-    body:     { ratio: 14, pours: [ { label: "Bloom 悶蒸", ratio: 2 }, { label: "Main 主注水", ratio: 8 },  { label: "Final 收尾", ratio: 4 } ] },
-    funky:    { ratio: 14, pours: [ { label: "Bloom 悶蒸", ratio: 2 }, { label: "Main 主注水", ratio: 8 },  { label: "Final 收尾", ratio: 4 } ] }
-  },
+  const DOSE_MIN = 15;
+  const DOSE_MAX = 30;
+  const DOSE_DEFAULT = 15;
 
-  honey: {
-    clarity:  { ratio: 16, pours: [ { label: "Bloom 悶蒸", ratio: 2 }, { label: "Main 主注水", ratio: 10 }, { label: "Final 收尾", ratio: 4 } ] },
-    balanced: { ratio: 15, pours: [ { label: "Bloom 悶蒸", ratio: 2 }, { label: "Main 主注水", ratio: 9 },  { label: "Final 收尾", ratio: 4 } ] },
-    body:     { ratio: 14, pours: [ { label: "Bloom 悶蒸", ratio: 2 }, { label: "Main 主注水", ratio: 8 },  { label: "Final 收尾", ratio: 4 } ] },
-    funky:    { ratio: 15, pours: [ { label: "Bloom 悶蒸", ratio: 2 }, { label: "Main 主注水", ratio: 9 },  { label: "Final 收尾", ratio: 4 } ] }
-  },
-
-  anaerobic: {
-    clarity:  { ratio: 16, pours: [ { label: "Bloom 悶蒸", ratio: 2 }, { label: "Main 主注水", ratio: 10 }, { label: "Final 收尾", ratio: 4 } ] },
-    balanced: { ratio: 15, pours: [ { label: "Bloom 悶蒸", ratio: 2 }, { label: "Main 主注水", ratio: 9 },  { label: "Final 收尾", ratio: 4 } ] },
-    body:     { ratio: 14, pours: [ { label: "Bloom 悶蒸", ratio: 2 }, { label: "Main 主注水", ratio: 8 },  { label: "Final 收尾", ratio: 4 } ] },
-    funky:    { ratio: 13, pours: [ { label: "Bloom 悶蒸", ratio: 2 }, { label: "Main 主注水", ratio: 7 },  { label: "Final 收尾", ratio: 4 } ] }
+  function getDose() {
+    let value = parseFloat(doseInput.value);
+    if (isNaN(value)) value = DOSE_DEFAULT;
+    value = Math.min(DOSE_MAX, Math.max(DOSE_MIN, value));
+    return Math.round(value);
   }
 
-};
+  // 根據粉量與意向決定研磨度
+  function getGrindByDose(dose, flavor) {
+    // 特殊配方專屬研磨度
+    if (flavor === "iced-drip") return "極幼 · Extremely Fine";
+    if (flavor === "clarity-sweet") return "幼 · Fine (比正常幼半格)";
 
-const SPECIAL_BREWS = {
+    // 常規配方粉量對照表
+    if (dose >= 15 && dose <= 17) return "餐桌鹽與砂糖之間 · Between table salt and white sugar";
+    if (dose >= 18 && dose <= 21) return "砂糖 · White sugar-like";
+    if (dose >= 22 && dose <= 25) return "砂糖與粗砂糖之間 · Between white sugar and coarse sugar";
+    if (dose >= 26) return "粗砂糖 · Coarse sugar-like";
 
-  "clarity-sweet": {
-    type: "bypass",
-    concentrateRatio: 10,
-    bypassRatio: 6,
-    pours: [
-      { label: "Bloom 悶蒸", ratio: 2 },
-      { label: "Main 主注水", ratio: 8 }
-    ]
-  },
-
-  "iced-drip": {
-    type: "iced-drip",
-    ratio: 10,
-    iceRatio: 6,
-    pours: [
-      { label: "Bloom 悶蒸", ratio: 2 },
-      { label: "Main 主注水", ratio: 8 }
-    ]
+    return "砂糖 · White sugar-like";
   }
 
-};
+  function calculateBrew(recipe, dose, flavor) {
+    const calculatedGrind = getGrindByDose(dose, flavor);
 
-function getBrewRecipe(process, flavor) {
-  if (SPECIAL_BREWS[flavor]) return SPECIAL_BREWS[flavor];
-  if (BREW_DATA[process] && BREW_DATA[process][flavor]) {
-    return BREW_DATA[process][flavor];
+    if (!recipe.type) {
+      const totalWater = Math.round(dose * recipe.ratio);
+      const pours = recipe.pours.map(p => ({
+        label: p.label,
+        water: Math.round(dose * p.ratio),
+        time: p.time
+      }));
+      return { type: "standard", flavor, dose, ratio: recipe.ratio, totalWater, pours, grind: calculatedGrind };
+    }
+
+    if (recipe.type === "bypass") {
+      const concentrate = Math.round(dose * recipe.concentrateRatio);
+      const bypassWater = Math.round(dose * recipe.bypassRatio);
+      const pours = recipe.pours.map(p => ({
+        label: p.label,
+        water: Math.round(dose * p.ratio),
+        time: p.time
+      }));
+      return {
+        type: "bypass", flavor, dose,
+        concentrateRatio: recipe.concentrateRatio,
+        bypassRatio: recipe.bypassRatio,
+        concentrate, bypassWater,
+        totalWater: concentrate + bypassWater,
+        pours, grind: calculatedGrind
+      };
+    }
+
+    if (recipe.type === "iced-drip") {
+      const brewWater = Math.round(dose * recipe.ratio);
+      const ice = Math.round(dose * recipe.iceRatio);
+      const pours = recipe.pours.map(p => ({
+        label: p.label,
+        water: Math.round(dose * p.ratio),
+        time: p.time
+      }));
+      return {
+        type: "iced-drip", flavor, dose,
+        ratio: recipe.ratio,
+        iceRatio: recipe.iceRatio,
+        brewWater, ice,
+        totalWater: brewWater + ice,
+        pours, grind: calculatedGrind
+      };
+    }
+
+    return null;
   }
-  return null;
-}
+
+  function update() {
+    const process = processFilter.value;
+    const flavor  = flavorSelect.value;
+    const dose    = getDose();
+
+    doseInput.value = dose;
+
+    const recipe = getBrewRecipe(process, flavor);
+
+    if (!recipe) {
+      placeholderEl.style.display = "";
+      resultEl.innerHTML = "";
+      return;
+    }
+
+    const brew = calculateBrew(recipe, dose, flavor);
+    placeholderEl.style.display = "none";
+
+    if (typeof renderRecipe === "function") {
+      renderRecipe(resultEl, brew);
+    } else {
+      resultEl.textContent = dose + "g → " + brew.totalWater + "g";
+    }
+  }
+
+  processFilter.addEventListener("change", update);
+  flavorSelect.addEventListener("change", update);
+
+  doseInput.addEventListener("input", function () {
+    const raw = parseFloat(doseInput.value);
+    if (isNaN(raw)) return;
+    if (raw < DOSE_MIN || raw > DOSE_MAX) return;
+    update();
+  });
+
+  doseInput.addEventListener("blur", update);
+
+  doseInput.value = DOSE_DEFAULT;
+  update();
+
+})();

@@ -36,6 +36,13 @@ body {
   font-weight: 700;
   letter-spacing: -0.03em;
   margin-bottom: 10px;
+  margin-top: 5px;
+}
+
+.version-info {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 8px;
 }
 
 .hero-subtitle {
@@ -163,18 +170,53 @@ body {
 
 .recipe-item p { font-size: 16px; font-weight: 500; line-height: 1.5; }
 
-.pour-step {
-  background: var(--soft);
-  border-radius: 16px;
-  padding: 20px;
-  margin-bottom: 16px;
+/* Timeline 樣式 */
+.pour-timeline {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px dashed var(--border);
 }
 
-.pour-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; }
+.pour-timeline:last-child {
+  border-bottom: none;
+}
 
-.pour-detail { font-size: 14px; line-height: 1.8; color: var(--text); }
+.timeline-time {
+  font-size: 15px;
+  font-weight: 600;
+  min-width: 45px;
+  color: var(--text);
+  padding-top: 2px;
+}
 
-.pour-cumulative { color: var(--muted); font-size: 13px; }
+.timeline-icon {
+  font-size: 18px;
+  padding-top: 0px;
+}
+
+.timeline-content {
+  flex: 1;
+}
+
+.timeline-content strong {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.pour-cumulative {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+  margin-left: 4px;
+}
+
+.pour-label {
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 4px;
+}
 
 .placeholder {
   background: var(--card);

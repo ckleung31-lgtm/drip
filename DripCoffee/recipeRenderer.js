@@ -3,19 +3,6 @@
 // recipeRenderer.js
 // ========================================
 
-function getBilingualGrind(grindEn) {
-  const t = {
-    "Between table salt and white sugar": "食鹽與砂糖之間 · Between table salt and white sugar",
-    "White sugar-like": "砂糖粗幼 · White sugar-like",
-    "Between white sugar and coarse sugar": "砂糖與粗砂糖之間 · Between white sugar and coarse sugar",
-    "Table salt-like": "食鹽粗幼 · Table salt-like",
-    "Fine table salt-like": "幼食鹽粗幼 · Fine table salt-like",
-    "比正常手沖幼半格": "比正常手沖幼半格 · Slightly finer than normal",
-    "細 · Fine (比正常幼半格)": "細 · Fine (比正常幼半格)"
-  };
-  return t[grindEn] || grindEn;
-}
-
 function getBilingualPourTitle(title) {
   const t = {
     "Bloom Saturation": "注水悶蒸 · Bloom Saturation",
@@ -35,13 +22,13 @@ function getBilingualPourTitle(title) {
   return t[title] || title;
 }
 
+// 只保留理念同水溫 (移除左 grind)
 function getIntentionMeta(intention) {
   const meta = {
     clarity: {
       title: "花香／茶感 · 清澈",
       en: "Floral / Tea-like Clarity",
       tempOffset: +1,
-      grind: "White sugar-like",
       flow: "低擾動／中心注水 · Low agitation / gentle centre pour",
       philosophy: `本配方優先呈現風味清晰度與香氣透明感。<br><br>This recipe prioritises clarity, floral transparency and elegant structure.`
     },
@@ -49,7 +36,6 @@ function getIntentionMeta(intention) {
       title: "平衡甜感",
       en: "Balanced Sweetness",
       tempOffset: 0,
-      grind: "Between table salt and white sugar",
       flow: "穩定水流 · Stable flow",
       philosophy: `本配方平衡甜感、酸質與口感結構。<br><br>This recipe balances sweetness, acidity and tactile structure.`
     },
@@ -57,7 +43,6 @@ function getIntentionMeta(intention) {
       title: "厚重口感／朱古力",
       en: "Heavy Body / Chocolate",
       tempOffset: -1,
-      grind: "Between table salt and white sugar",
       flow: "中度擾動／低水流阻力 · Medium agitation",
       philosophy: `本配方增加甜感密度與厚重口感。<br><br>This recipe increases tactile structure and syrupy sweetness.`
     },
@@ -65,7 +50,6 @@ function getIntentionMeta(intention) {
       title: "發酵感／酒香",
       en: "Funky / Fermentation Forward",
       tempOffset: -1,
-      grind: "Between table salt and white sugar",
       flow: "控制性低擾動 · Controlled low agitation",
       philosophy: `本配方突顯發酵感、水果飽滿度與酒香結構。<br><br>This recipe highlights fermentation character and expressive sweetness.`
     },
@@ -73,16 +57,14 @@ function getIntentionMeta(intention) {
       title: "清澈甜感",
       en: "Clean & Sweet (Bypass)",
       tempOffset: +1,
-      grind: "細 · Fine (比正常幼半格)",
       flow: "低擾動、中心注水 + Bypass · Low agitation, center pour + Bypass",
       philosophy: `本配方核心為高甜感萃取 + 控制性 bypass。<br><br>幼研磨提升萃取效率與甜感密度，小量 bypass 柔化口感，同時保留風味清晰度。`
     },
     "iced-drip": {
-      title: "凍滴濾泡 · 清爽甜感",
+      title: "冰滴 · 清爽甜感",
       en: "Iced Drip Coffee",
       tempOffset: null,
       tempFixed: 92,
-      grind: "比正常手沖幼半格",
       flow: "低擾動、中心注水 · Low agitation, center pour",
       philosophy: `本配方採用高濃度熱萃取，再利用冰塊 bypass 稀釋。<br><br>成品保持甜感、乾淨度與清爽尾韻，避免冰飲常見風味空洞問題。`
     }
@@ -97,16 +79,19 @@ function resolveTemp(meta) {
   return BASE_TEMP + (meta.tempOffset || 0);
 }
 
+// 改成 Timeline 樣式
 function buildPoursHTML(brew) {
   let cumulative = 0;
   return brew.pours.map(p => {
     cumulative += p.water;
     return `
-      <div class="pour-step">
-        <div class="pour-title">${getBilingualPourTitle(p.label)}</div>
-        <div class="pour-detail">
-          ${p.water}ml
-          <span class="pour-cumulative">（累計 ${cumulative}ml）</span>
+      <div class="pour-timeline">
+        <div class="timeline-time">${p.time || "—"}</div>
+        <div class="timeline-icon">💧</div>
+        <div class="timeline-content">
+          <strong>${p.water}g</strong>
+          <span class="pour-cumulative">（累計 ${cumulative}g）</span>
+          <div class="pour-label">${getBilingualPourTitle(p.label)}</div>
         </div>
       </div>
     `;
@@ -116,24 +101,30 @@ function buildPoursHTML(brew) {
 function buildBypassHTML(brew) {
   if (brew.type === "bypass") {
     return `
-      <div class="pour-step" style="background:#e8efe2;">
-        <div class="pour-title">✨ Bypass 溝水 · Bypass</div>
-        <div class="pour-detail">
-          加入 ${brew.bypassWater}ml 純水於分享壺中。<br><br>
-          Add ${brew.bypassWater}ml clean water into server.<br><br>
-          直接倒入咖啡液中，輕輕攪拌均勻。
+      <div class="pour-timeline" style="background:#e8efe2; padding: 16px; border-radius: 12px; margin-top: 16px;">
+        <div class="timeline-icon">✨</div>
+        <div class="timeline-content">
+          <strong>Bypass 溝水</strong>
+          <div class="pour-detail" style="margin-top:8px;">
+            加入 ${brew.bypassWater}ml 純水於分享壺中。<br>
+            Add ${brew.bypassWater}ml clean water into server.<br>
+            直接倒入咖啡液中，輕輕攪拌均勻。
+          </div>
         </div>
       </div>
     `;
   }
   if (brew.type === "iced-drip") {
     return `
-      <div class="pour-step" style="background:#e8efe2;">
-        <div class="pour-title">❄️ 冰塊稀釋 · Ice Dilution</div>
-        <div class="pour-detail">
-          先於分享壺加入 ${brew.ice}g 冰塊。<br><br>
-          Place ${brew.ice}g ice in server before brewing.<br><br>
-          咖啡直接萃取落冰塊上，自然融冰降溫。
+      <div class="pour-timeline" style="background:#e8efe2; padding: 16px; border-radius: 12px; margin-top: 16px;">
+        <div class="timeline-icon">❄️</div>
+        <div class="timeline-content">
+          <strong>冰塊稀釋</strong>
+          <div class="pour-detail" style="margin-top:8px;">
+            先於分享壺加入 ${brew.ice}g 冰塊。<br>
+            Place ${brew.ice}g ice in server before brewing.<br>
+            咖啡直接萃取落冰塊上，自然融冰降溫。
+          </div>
         </div>
       </div>
     `;
@@ -173,7 +164,6 @@ function buildRatioDisplay(brew) {
 }
 
 function renderRecipe(resultEl, brew) {
-
   const meta = getIntentionMeta(brew.flavor);
   const temp = resolveTemp(meta);
 
@@ -185,7 +175,7 @@ function renderRecipe(resultEl, brew) {
         <div class="recipe-item"><h3>水溫 · Water Temperature</h3><p>${temp}°C</p></div>
         <div class="recipe-item"><h3>粉水比 · Brew Ratio</h3><p>${buildRatioDisplay(brew)}</p></div>
         ${buildExtraRecipeItems(brew)}
-        <div class="recipe-item"><h3>研磨度 · Grind</h3><p>${getBilingualGrind(meta.grind)}</p></div>
+        <div class="recipe-item"><h3>研磨度 · Grind</h3><p>${brew.grind}</p></div>
         <div class="recipe-item"><h3>注水方式 · Flow Style</h3><p>${meta.flow}</p></div>
       </div>
     </div>
