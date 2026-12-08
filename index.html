@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Green Door Coffee · Brewing Philosophy</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <div class="container">
+    <header class="hero">
+      <p class="eyebrow">Green Door Coffee</p>
+      <p class="version-info">v2.0.3 · Last Updated: 2026-12-07</p>
+      <h1>沖煮哲學 · Brewing Philosophy</h1>
+      <p class="hero-subtitle">
+        一套圍繞萃取平衡、水流行為與咖啡本質設計的沖煮系統。
+        <br>
+        A coffee brewing system designed around extraction balance, flow behaviour, and coffee character.
+      </p>
+    </header>
+
+    <main>
+      <section class="control-panel">
+        <div class="control-grid">
+
+          <div class="field">
+            <label for="processFilter">處理法 · Process</label>
+            <select id="processFilter">
+              <option value="washed">Washed</option>
+              <option value="natural">Natural</option>
+              <option value="honey">Honey</option>
+              <option value="anaerobic">Anaerobic</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="doseInput">豆量 · Dose (g)（最少 15g，最多 30g）</label>
+            <input id="doseInput" type="number" min="15" max="30" step="1" value="15" inputmode="numeric" />
+          </div>
+
+          <div class="field">
+            <label for="flavorSelect">沖煮意向 · Brewing Intention</label>
+            <select id="flavorSelect">
+              <option value="clarity">花香／茶感 · Floral / Tea-like Clarity</option>
+              <option value="balanced">平衡甜感 · Balanced Sweetness</option>
+              <option value="body">厚重口感／朱古力 · Heavy Body / Chocolate</option>
+              <option value="funky">發酵感／酒香 · Funky / Fermentation Forward</option>
+              <option value="clarity-sweet">清澈甜感 · Clean &amp; Sweet (Bypass)</option>
+              <option value="iced-drip">冰滴 · Iced Drip Coffee</option>
+            </select>
+          </div>
+
+        </div>
+      </section>
+
+      <section class="result-wrapper">
+        <div id="resultPlaceholder" class="placeholder">
+          Select a process, dose, and brewing intention
+          to explore brewing philosophy.
+        </div>
+        <div id="result" class="result"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="recipeRenderer.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
